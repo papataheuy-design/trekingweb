@@ -244,7 +244,29 @@ html,
 1. Remove the margin in all browsers.
 2. Inherit line-height from `html` so users can set them as a class directly on the `html` element.
 */
-
+<!-- MaeTracker v3 — NotaPraktis -->
+<script>
+(function(){
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykg9qJPzFaRYfom1smRhjGSOyXPig6aJYCvsuYpDYBsyaoLKUvBO9d3bgHSMh_xoAj/exec";
+  const site_id = "notapraktis-001";
+  const secret_key = "NOTA-PRKT-7K9Q2M";
+  const sessionId = sessionStorage.getItem("mae_sid") || ("mae_" + Date.now());
+  sessionStorage.setItem("mae_sid", sessionId);
+  const is_pwa = window.matchMedia("(display-mode: standalone)").matches || !!window.navigator.standalone;
+  let geo = { kota: "Tidak diketahui", negara: "Indonesia" };
+  fetch("https://ipapi.co/json/").then(r=>r.json()).then(d=>{ geo.kota = d.city || geo.kota; }).catch(()=>{}).finally(send);
+  function send(type, extra){
+    const payload = { site_id, secret_key, type, url: location.href, path: location.pathname, referrer: document.referrer || "Langsung", user_agent: navigator.userAgent, is_pwa, kota: geo.kota, negara: geo.negara, session_id: sessionId, created_at: new Date().toISOString(), ...(extra||{}) };
+    fetch(APPS_SCRIPT_URL, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+  }
+  send("pageview");
+  document.addEventListener("click", e => { const b = e.target.closest("button, a"); if(b) send("klik_tombol", { label: (b.innerText||"").trim().slice(0,80), target: b.getAttribute("href")||"" }); });
+  let maxScroll = 0;
+  window.addEventListener("scroll", () => { const p = Math.round(window.scrollY / (document.body.scrollHeight - innerHeight) * 100); if(p > maxScroll && p % 25 === 0){ maxScroll = p; send("scroll", { scroll_percent: p }); } });
+  window.addEventListener("beforeinstallprompt", e => send("pwa_prompt", { prompt: "muncul" }));
+  window.addEventListener("appinstalled", () => send("pwa_installed", { prompt: "terinstall" }));
+})();
+</script>
 body {
   margin: 0;
   /* 1 */
